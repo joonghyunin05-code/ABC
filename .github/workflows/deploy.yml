@@ -1,0 +1,65 @@
+name: ABC Docker Deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abc-docker-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Docker Build and Deploy
+
+    runs-on: [self-hosted, Linux, X64]
+
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check Runner Environment
+        run: |
+          hostname
+          whoami
+          cat /etc/redhat-release
+          docker version
+
+      - name: Build Docker Image
+        run: |
+          docker build -t abc-web:v1 .
+
+      - name: Remove Old Container
+        run: |
+          if docker container inspect abc-web >/dev/null 2>&1; then
+            docker rm -f abc-web
+          fi
+
+      - name: Deploy Docker Container
+        run: |
+          docker run -d \
+            --name abc-web \
+            --restart unless-stopped \
+            -p 10.10.10.40:8095:80 \
+            abc-web:v1
+
+      - name: Health Check
+        run: |
+          curl --fail \
+            --retry 5 \
+            --retry-connrefused \
+            --retry-delay 2 \
+            --max-time 5 \
+            http://10.10.10.40:8095/
+
+      - name: Deployment Result
+        run: |
+          docker images abc-web
+          docker ps --filter name=abc-web
+          echo "Docker Deployment Success"
