@@ -1,0 +1,39 @@
+name: ABC GitHub Actions Test
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Repository Information
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Commit: $GITHUB_SHA"
+
+      - name: System Information
+        run: |
+          hostname
+          whoami
+          uname -a
+
+      - name: List Files
+        run: ls -la
+
+      - name: Test Result
+        run: echo "ABC GitHub Actions Success"
